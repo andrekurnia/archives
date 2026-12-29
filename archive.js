@@ -290,6 +290,7 @@
     });
     preloadNeighbours(id);
     lb.dataset.id = id;
+    if (lb.open && (pushed || /^#p-\d{2}$/.test(location.hash))) history.replaceState({ lb: id }, '', '#p-' + id);
   };
 
   const go = (id) => {
@@ -382,6 +383,7 @@
   lb.addEventListener('close', () => {
     root.classList.remove('lb-open');
     lb.classList.remove('closing');
+    pushed = false;
     curId = '';
     if (lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) {} }
     lastFocus = null;
