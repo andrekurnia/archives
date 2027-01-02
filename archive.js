@@ -1,25 +1,174 @@
-/* Theme switch, place filter and photo viewer. No dependencies. */
+/* archives.andrekurnia.com — page behaviour + gallery viewer
+   No dependencies. Mirrors andrekurnia.com's cursor + theme system. */
 (() => {
   'use strict';
   const root = document.documentElement;
+  root.classList.add('js');
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = (s, c) => (c || document).querySelector(s);
   const $$ = (s, c) => Array.from((c || document).querySelectorAll(s));
+  const pad2 = (n) => String(n).padStart(2, '0');
 
-  /* theme */
+  /* ---------------- terminal caret cursor ---------------- */
+  const cursorEl = $('#cursor');
+  const cursorRing = $('#cursorRing');
+  function initCursor() {
+    if (!cursorEl) return;
+    if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    root.classList.add('has-cursor');
+    let shown = false, hot = false, rafC = 0, cx = -100, cy = -100, tagNow = '';
+    let rx = -100, ry = -100, rafR = 0;
+    const useRing = !!cursorRing && !reduceMotion;
+    const cursorTag = $('#cursorTag');
+    const paint = () => { rafC = 0; cursorEl.style.transform = 'translate3d(' + cx + 'px,' + cy + 'px,0)'; };
+    const paintRing = () => {
+      rafR = 0;
+      rx += (cx - rx) * 0.16; ry += (cy - ry) * 0.16;
+      cursorRing.style.transform = 'translate3d(' + rx.toFixed(1) + 'px,' + ry.toFixed(1) + 'px,0) translate(-50%,-50%)';
+      if (Math.abs(cx - rx) > 0.2 || Math.abs(cy - ry) > 0.2) rafR = requestAnimationFrame(paintRing);
+    };
+    const kickRing = () => { if (useRing && !rafR) rafR = requestAnimationFrame(paintRing); };
+    const isHot = (t) => !!(t && t.closest && t.closest('a, button, [data-hot]'));
+    const setHot = (h) => {
+      if (h === hot) return;
+      hot = h;
+      cursorEl.classList.toggle('hot', h);
+      if (useRing) cursorRing.classList.toggle('hot', h);
+    };
+    const setTag = (v) => {
+      const s = v || '';
+      if (s === tagNow) return;
+      tagNow = s;
+      if (cursorTag) cursorTag.textContent = s;
+      cursorEl.classList.toggle('tag-on', !!s);
+    };
+    addEventListener('pointermove', (e) => {
+      if (e.pointerType && e.pointerType !== 'mouse') return;
+      cx = e.clientX; cy = e.clientY;
+      if (!shown) {
+        shown = true;
+        rx = cx; ry = cy;
+        cursorEl.classList.add('on');
+        if (useRing) { cursorRing.style.transform = 'translate3d(' + rx + 'px,' + ry + 'px,0) translate(-50%,-50%)'; cursorRing.classList.add('on'); }
+      }
+      setHot(isHot(e.target));
+      const tg = e.target && e.target.closest ? e.target.closest('[data-cursor]') : null;
+      setTag(tg ? tg.getAttribute('data-cursor') : '');
+      if (!rafC) rafC = requestAnimationFrame(paint);
+      kickRing();
+    }, { passive: true });
+    addEventListener('pointerdown', (e) => {
+      if (!e.pointerType || e.pointerType === 'mouse') {
+        cursorEl.classList.add('down');
+        if (useRing) cursorRing.classList.add('down');
+      }
+    }, { passive: true });
+    addEventListener('pointerup', () => {
+      cursorEl.classList.remove('down');
+      if (useRing) cursorRing.classList.remove('down');
+    }, { passive: true });
+    const hide = () => {
+      shown = false; setTag('');
+      cursorEl.classList.remove('on', 'down');
+      if (useRing) cursorRing.classList.remove('on', 'down');
+    };
+    document.documentElement.addEventListener('mouseleave', hide);
+    addEventListener('blur', hide);
+  }
+  initCursor();
+
+  /* ---------------- light / dark theme ---------------- */
   const themeTog = $('#themeTog');
-  const stored = () => { try { return localStorage.getItem('ak-theme'); } catch (e) { return null; } };
-  const applyTheme = (t) => { root.dataset.theme = t; themeTog.textContent = t === 'dark' ? 'Light mode' : 'Dark mode'; };
-  applyTheme(root.dataset.theme === 'dark' ? 'dark' : 'light');
-  themeTog.hidden = false;
-  themeTog.addEventListener('click', () => {
-    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-    try { localStorage.setItem('ak-theme', next); } catch (e) {}
-    applyTheme(next);
-  });
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => { if (!stored()) applyTheme(e.matches ? 'dark' : 'light'); });
+  const THEME_KEY = 'ak-theme';
+  const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+  function storedTheme() {
+    try { const v = localStorage.getItem(THEME_KEY); return v === 'dark' || v === 'light' ? v : ''; } catch (e) { return ''; }
+  }
+  function applyTheme(t, animate) {
+    if (animate) {
+      root.classList.add('theme-swap');
+      clearTimeout(applyTheme._t);
+      applyTheme._t = setTimeout(() => root.classList.remove('theme-swap'), 680);
+    }
+    root.dataset.theme = t;
+    if (themeTog) {
+      const dark = t === 'dark';
+      themeTog.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      themeTog.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+      themeTog.setAttribute('data-cursor', dark ? 'Light mode' : 'Dark mode');
+    }
+  }
+  function initTheme() {
+    applyTheme(root.dataset.theme === 'dark' ? 'dark' : 'light', false);
+    if (!themeTog) return;
+    themeTog.addEventListener('click', () => {
+      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+      applyTheme(next, true);
+    });
+    const onScheme = (e) => { if (!storedTheme()) applyTheme(e.matches ? 'dark' : 'light', true); };
+    if (darkMQ.addEventListener) darkMQ.addEventListener('change', onScheme);
+    else if (darkMQ.addListener) darkMQ.addListener(onScheme);
+  }
+  initTheme();
 
-  /* series filter */
+  /* ---------------- reveal on scroll ---------------- */
+  const rvs = $$('.rv');
+  if ('IntersectionObserver' in window && !reduceMotion) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -5% 0px' });
+    rvs.forEach((el) => io.observe(el));
+  } else {
+    rvs.forEach((el) => el.classList.add('in'));
+  }
+
+  /* ---------------- count-up stats ---------------- */
+  const counters = $$('.cnt');
+  const runCount = (el) => {
+    const target = parseInt(el.dataset.count, 10);
+    if (!isFinite(target)) return;
+    const minDigits = parseInt(el.dataset.pad || '0', 10) || 0;
+    const fmt = (v) => minDigits && v < 1000 ? String(v).padStart(minDigits, '0') : v.toLocaleString('en-US');
+    if (reduceMotion) { el.textContent = fmt(target); return; }
+    const t0 = performance.now(), dur = 1150;
+    const tick = (now) => {
+      const k = Math.min(1, (now - t0) / dur);
+      const e = 1 - Math.pow(1 - k, 3);
+      el.textContent = fmt(Math.round(target * e));
+      if (k < 1) requestAnimationFrame(tick);
+      else el.textContent = fmt(target);
+    };
+    requestAnimationFrame(tick);
+  };
+  if (counters.length) {
+    if ('IntersectionObserver' in window && !reduceMotion) {
+      const cio = new IntersectionObserver((entries) => {
+        entries.forEach((en) => { if (en.isIntersecting) { runCount(en.target); cio.unobserve(en.target); } });
+      }, { threshold: 0.6 });
+      counters.forEach((el) => cio.observe(el));
+    } else {
+      counters.forEach((el) => runCount(el));
+    }
+  }
+
+  /* ---------------- scroll progress hairline ---------------- */
+  const prog = $('#barProg');
+  let sraf = 0;
+  const paintProg = () => {
+    sraf = 0;
+    if (!prog) return;
+    const h = document.documentElement;
+    const max = h.scrollHeight - h.clientHeight;
+    prog.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, h.scrollTop / max) : 0).toFixed(4) + ')';
+  };
+  addEventListener('scroll', () => { if (!sraf) sraf = requestAnimationFrame(paintProg); }, { passive: true });
+  addEventListener('resize', () => { if (!sraf) sraf = requestAnimationFrame(paintProg); }, { passive: true });
+  paintProg();
+
+  /* ---------------- series filter ---------------- */
   const frames = $$('.frame');
   const chips = $$('.chip[data-filter]');
   const shown = $('#idxShown');
@@ -35,8 +184,8 @@
       if (shown) {
         const n = frames.filter((f) => !f.hidden).length;
         shown.textContent = key === 'all'
-          ? 'Showing all ' + n + ' photos'
-          : 'Showing ' + n + ' of ' + frames.length + ': ' + seriesOf(key).label;
+          ? 'Showing all ' + n + ' frames'
+          : 'Showing ' + n + ' of ' + frames.length + ' — ' + seriesOf(key).label;
       }
     };
     if (animate && document.startViewTransition && !reduceMotion) {
@@ -53,7 +202,7 @@
   }));
   setFilter('all', false);
 
-  /* lightbox viewer */
+  /* ---------------- lightbox viewer ---------------- */
   const photos = (window.AK_ARCHIVE && window.AK_ARCHIVE.photos) || [];
   const lb = $('#lightbox');
   if (!lb || !photos.length) return;
@@ -63,9 +212,30 @@
   const url = (p, w) => 'photos/' + p.slug + '-' + w + '.webp';
   const srcsetOf = (p, ws) => ws.map((w) => url(p, w) + ' ' + w + 'w').join(', ');
 
-  const lbImg = $('#lbImg'), lbMedia = $('#lbMedia'), lbCur = $('#lbCur'), lbTotal = $('#lbTotal'),
-    lbTitle = $('#lbTitle'), lbDesc = $('#lbDesc'), lbWhere = $('#lbWhere'), lbLive = $('#lbLive'),
-    lbClose = $('#lbClose'), lbPrev = $('#lbPrev'), lbNext = $('#lbNext'), lbStage = $('.lb-stage');
+  const lbImg = $('#lbImg'), lbMedia = $('#lbMedia'), lbCur = $('#lbCur'), lbLoc = $('#lbLoc'),
+    lbKicker = $('#lbKicker'), lbTitle = $('#lbTitle'), lbDesc = $('#lbDesc'), lbPlace = $('#lbPlace'),
+    lbAlt = $('#lbAlt'), lbMoment = $('#lbMoment'), lbCoords = $('#lbCoords'), lbStrip = $('#lbStrip'),
+    lbLive = $('#lbLive'), lbClose = $('#lbClose'), lbPrev = $('#lbPrev'), lbNext = $('#lbNext'),
+    lbTotal = $('#lbTotal'), lbStage = $('.lb-stage');
+
+  if (lbTotal) lbTotal.textContent = pad2(photos.length);
+
+  const thumbs = new Map();
+  photos.forEach((p) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'lb-thumb';
+    b.setAttribute('aria-label', 'Frame ' + p.id + ' — ' + p.title);
+    const im = document.createElement('img');
+    im.src = url(p, 640);
+    im.alt = '';
+    im.width = 42; im.height = 42;
+    im.loading = 'lazy'; im.decoding = 'async';
+    b.appendChild(im);
+    b.addEventListener('click', () => go(p.id));
+    lbStrip.appendChild(b);
+    thumbs.set(p.id, b);
+  });
 
   let seq = photos.map((p) => p.id);
   let curId = '', loadSeq = 0, swapT = 0;
@@ -93,12 +263,16 @@
     const s = seriesOf(p.series);
     curId = id;
     const n = seq.indexOf(id);
-    lbCur.textContent = (n < 0 ? 0 : n) + 1;
-    lbTotal.textContent = seq.length;
+    lbCur.textContent = pad2((n < 0 ? 0 : n) + 1);
+    if (lbLoc) lbLoc.textContent = s.place + ' — ' + s.alt;
+    lbKicker.textContent = 'Frame ' + p.id + ' — ' + s.label + ' — ' + p.time;
     lbTitle.textContent = p.title;
     lbDesc.textContent = p.desc;
-    lbWhere.textContent = s.place + ', ' + s.alt + ', ' + p.time.toLowerCase();
-    lbLive.textContent = 'Photo ' + lbCur.textContent + ' of ' + seq.length + ': ' + p.title;
+    lbPlace.textContent = s.place;
+    lbAlt.textContent = s.alt;
+    lbMoment.textContent = p.time;
+    lbCoords.textContent = s.coords;
+    lbLive.textContent = 'Frame ' + p.id + ' of ' + pad2(photos.length) + ': ' + p.title + ', ' + p.time + ', ' + s.place;
     const tile = document.getElementById('p-' + id);
     const thumbBox = tile ? tile.querySelector('.frame-img') : null;
     lbMedia.style.backgroundImage = thumbBox ? thumbBox.style.backgroundImage : '';
@@ -106,6 +280,14 @@
     lbImg.sizes = LB_SIZES;
     lbImg.srcset = srcsetOf(p, WIDTHS);
     lbImg.src = url(p, 1080);
+    thumbs.forEach((b, tid) => {
+      if (tid === id) {
+        b.setAttribute('aria-current', 'true');
+        if (lb.open && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+      } else {
+        b.removeAttribute('aria-current');
+      }
+    });
     preloadNeighbours(id);
     lb.dataset.id = id;
     if (lb.open && (pushed || /^#p-\d{2}$/.test(location.hash))) history.replaceState({ lb: id }, '', '#p-' + id);
