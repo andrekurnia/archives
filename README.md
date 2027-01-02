@@ -1,6 +1,6 @@
 # archives.andrekurnia.com
 
-The photo archive for [andrekurnia.com](https://andrekurnia.com) — twelve square frames from Ranu Kumbolo and Bromo Tengger Semeru, East Java, 2026.
+The photo archive for [andrekurnia.com](https://andrekurnia.com), twelve square frames from Ranu Kumbolo and Bromo Tengger Semeru, East Java, 2026.
 
 Static site, no build step, no dependencies. Served by GitHub Pages at `https://archives.andrekurnia.com` (see `CNAME`).
 
@@ -23,7 +23,7 @@ src-img/          Local originals (git-ignored, never deployed)
 ## How it works
 
 - **No-JS friendly.** Every tile is real HTML with `srcset`, `sizes`, `alt`, inline LQIP background and a `#p-NN` link. JavaScript only enhances: the lightbox is a native `<dialog>` opened from those links, and `#p-NN` deep links, browser back/forward and `Esc` all work through the History API.
-- **One inline script only.** The theme bootstrap snippet in `<head>` must stay byte-for-byte identical to the main site's — the live Content-Security-Policy allows exactly that hash (`sha256-kTjs36qSGlqjAuUaPGw09rcbkVsGKomxi471kv7EZTs=`). All other JS is external and same-origin.
+- **One inline script only.** The theme bootstrap snippet in `<head>` must stay byte-for-byte identical to the main site's. The live Content-Security-Policy allows exactly that hash (`sha256-kTjs36qSGlqjAuUaPGw09rcbkVsGKomxi471kv7EZTs=`). All other JS is external and same-origin.
 - **Theme** shares the `ak-theme` localStorage key with the main site (per-origin, so the subdomain keeps its own choice).
 - **Viewer** keys: `←` `→` browse, `Home` `End` jump, `Esc` close; swipe on touch; click the empty stage to close. Respects `prefers-reduced-motion`.
 
@@ -44,4 +44,4 @@ npx serve archives
 
 ## Deploying
 
-Push to `main` of the `archives` repository — GitHub Pages publishes the root. DNS: `CNAME archives → andrekurnia.github.io` on Cloudflare.
+Push to `main` of the `archives` repository. GitHub Pages publishes the root. DNS: `CNAME archives → andrekurnia.github.io` on Cloudflare.

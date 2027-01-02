@@ -1,4 +1,4 @@
-/* archives.andrekurnia.com — page behaviour + gallery viewer
+/* archives.andrekurnia.com: page behaviour + gallery viewer
    No dependencies. Mirrors andrekurnia.com's cursor + theme system. */
 (() => {
   'use strict';
@@ -185,7 +185,7 @@
         const n = frames.filter((f) => !f.hidden).length;
         shown.textContent = key === 'all'
           ? 'Showing all ' + n + ' frames'
-          : 'Showing ' + n + ' of ' + frames.length + ' — ' + seriesOf(key).label;
+          : 'Showing ' + n + ' of ' + frames.length + ': ' + seriesOf(key).label;
       }
     };
     if (animate && document.startViewTransition && !reduceMotion) {
@@ -225,7 +225,7 @@
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'lb-thumb';
-    b.setAttribute('aria-label', 'Frame ' + p.id + ' — ' + p.title);
+    b.setAttribute('aria-label', 'Frame ' + p.id + ': ' + p.title);
     const im = document.createElement('img');
     im.src = url(p, 640);
     im.alt = '';
@@ -264,8 +264,8 @@
     curId = id;
     const n = seq.indexOf(id);
     lbCur.textContent = pad2((n < 0 ? 0 : n) + 1);
-    if (lbLoc) lbLoc.textContent = s.place + ' — ' + s.alt;
-    lbKicker.textContent = 'Frame ' + p.id + ' — ' + s.label + ' — ' + p.time;
+    if (lbLoc) lbLoc.textContent = s.place + ', ' + s.alt;
+    lbKicker.textContent = 'Frame ' + p.id + ' · ' + s.label + ' · ' + p.time;
     lbTitle.textContent = p.title;
     lbDesc.textContent = p.desc;
     lbPlace.textContent = s.place;

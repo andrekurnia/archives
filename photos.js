@@ -1,4 +1,4 @@
-/* archives.andrekurnia.com — photo manifest
+/* archives.andrekurnia.com: photo manifest
    Keep in sync with the static tiles in index.html (titles, series, order). */
 window.AK_ARCHIVE = {
   year: 2026,
@@ -15,7 +15,7 @@ window.AK_ARCHIVE = {
     {
       id: "02", slug: "night-watch", title: "Night Watch", series: "kumbolo", time: "Night",
       alt: "The galactic core of the Milky Way rising behind dark pine silhouettes at Ranu Kumbolo.",
-      desc: "The core climbing out of the treeline — the whole camp went silent for this one."
+      desc: "The core climbing out of the treeline. The whole camp went silent for this one."
     },
     {
       id: "03", slug: "quiet-hours", title: "The Quiet Hours", series: "kumbolo", time: "Night",
@@ -25,7 +25,7 @@ window.AK_ARCHIVE = {
     {
       id: "04", slug: "out-of-focus", title: "Out of Focus", series: "kumbolo", time: "Night",
       alt: "A softly defocused night frame of two dark hills framing the pale glow of Ranu Kumbolo lake under a handful of bokeh stars.",
-      desc: "A frame that slipped focus. Kept anyway — two hills, bokeh stars, and the lake holding the last light."
+      desc: "A frame that slipped focus. I kept it anyway: two hills, bokeh stars, and the lake holding the last light."
     },
     {
       id: "05", slug: "last-stars", title: "Last Stars", series: "kumbolo", time: "Pre-dawn",
